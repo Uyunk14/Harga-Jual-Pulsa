@@ -52,7 +52,7 @@
       font-size: 1em;
     }
 
-    button {
+    button.btn-primary {
       width: 100%;
       background: var(--primary);
       color: white;
@@ -65,8 +65,51 @@
       transition: background 0.2s ease;
     }
 
-    button:hover {
+    button.btn-primary:hover {
       background: #3e8e41;
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .mode-group {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfc;
+      cursor: pointer;
+      margin: 0;
+      font-weight: 500;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .mode-option:has(input:checked) {
+      border-color: var(--primary);
+      background: #eef8ef;
+      color: #2e7d32;
+    }
+
+    .preset-info {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #eef8ef;
+      color: #2e7d32;
+      font-size: 0.92em;
+      display: none;
     }
 
     .error-msg {
@@ -116,14 +159,48 @@
       border-bottom-color: #6f2c91;
     }
 
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 15px 0 5px;
+    }
+
+    .section-header label {
+      margin: 0;
+    }
+
+    .copy-btn {
+      background: #e9ecef;
+      color: #333;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.8em;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #dde2e6;
+    }
+
     pre {
       background: #f0f2f5;
       padding: 12px;
       border-radius: 8px;
       overflow-x: auto;
+      overflow-y: auto;
+      max-height: 320px;
       font-size: 0.92em;
-      margin-top: 8px;
+      margin-top: 6px;
       margin-bottom: 0;
+    }
+
+    .profit-summary {
+      margin-top: 8px;
+      font-size: 0.9em;
+      font-weight: 600;
+      color: #2e7d32;
     }
   </style>
 </head>
@@ -134,13 +211,32 @@
     <label for="harga">Harga Pulsa per 1.000.000</label>
     <input type="number" id="harga" placeholder="Contoh: 953000" />
 
-    <label for="manual">Masukkan nominal pulsa yang akan dijual (pisahkan dengan koma):</label>
-    <input type="text" id="manual" placeholder="Contoh: 160000,188000, dst." />
+    <label>Pilihan Nominal Pulsa:</label>
+    <div class="mode-group">
+      <label class="mode-option">
+        <input type="radio" name="nominalMode" value="manual" checked onchange="onModeChange()" />
+        <span>Input Manual</span>
+      </label>
+      <label class="mode-option">
+        <input type="radio" name="nominalMode" value="step1000" onchange="onModeChange()" />
+        <span>Kelipatan 1.000 (s/d 300k)</span>
+      </label>
+      <label class="mode-option">
+        <input type="radio" name="nominalMode" value="step5000" onchange="onModeChange()" />
+        <span>Kelipatan 5.000 (s/d 300k)</span>
+      </label>
+    </div>
+
+    <div id="manualGroup">
+      <label for="manual">Masukkan nominal pulsa yang akan dijual (pisahkan dengan koma):</label>
+      <input type="text" id="manual" placeholder="Contoh: 160000,188000, dst." />
+    </div>
+    <div id="presetInfo" class="preset-info"></div>
 
     <label for="markup">Markup (%):</label>
     <input type="number" id="markup" step="any" placeholder="Contoh: 2 atau 2.5" />
 
-    <button onclick="hitung()">Hitung</button>
+    <button class="btn-primary" onclick="hitung()">Hitung</button>
 
     <div id="errorMsg" class="error-msg"></div>
 
@@ -148,27 +244,47 @@
       <div class="provider-card">
         <h3 class="provider-header xl">XL (Sesama XL)</h3>
 
-        <label>Modal/Tanpa Markup:</label>
+        <div class="section-header">
+          <label>Modal/Tanpa Markup:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('xlTanpaMarkup', this)">Salin</button>
+        </div>
         <pre id="xlTanpaMarkup">Masukkan data dan klik "Hitung"</pre>
 
-        <label>Hasil Lengkap:</label>
+        <div class="section-header">
+          <label>Hasil Lengkap:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('xlHasil', this)">Salin</button>
+        </div>
         <pre id="xlHasil"></pre>
 
-        <label>Harga Jual/MarkUp:</label>
+        <div class="section-header">
+          <label>Harga Jual/MarkUp:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('xlRingkas', this)">Salin Harga</button>
+        </div>
         <pre id="xlRingkas"></pre>
+        <div id="xlKeuntungan" class="profit-summary"></div>
       </div>
 
       <div class="provider-card">
         <h3 class="provider-header axis">AXIS (Ke AXIS)</h3>
 
-        <label>Modal/Tanpa Markup:</label>
+        <div class="section-header">
+          <label>Modal/Tanpa Markup:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('axisTanpaMarkup', this)">Salin</button>
+        </div>
         <pre id="axisTanpaMarkup">Masukkan data dan klik "Hitung"</pre>
 
-        <label>Hasil Lengkap:</label>
+        <div class="section-header">
+          <label>Hasil Lengkap:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('axisHasil', this)">Salin</button>
+        </div>
         <pre id="axisHasil"></pre>
 
-        <label>Harga Jual/MarkUp:</label>
+        <div class="section-header">
+          <label>Harga Jual/MarkUp:</label>
+          <button type="button" class="copy-btn" onclick="salinTeks('axisRingkas', this)">Salin Harga</button>
+        </div>
         <pre id="axisRingkas"></pre>
+        <div id="axisKeuntungan" class="profit-summary"></div>
       </div>
     </div>
   </div>
@@ -195,10 +311,107 @@
       ]
     };
 
+    const PROVIDER_LABEL = {
+      xl: 'Pulsa XL',
+      axis: 'Pulsa XL/Axis'
+    };
+
+    const PRESET_NOMINAL = {
+      step1000: { step: 1000, max: 300000 },
+      step5000: { step: 5000, max: 300000 }
+    };
+
+    function getSelectedMode() {
+      const checked = document.querySelector('input[name="nominalMode"]:checked');
+      return checked ? checked.value : 'manual';
+    }
+
+    function generateKelipatan(step, max) {
+      const list = [];
+      for (let n = step; n <= max; n += step) {
+        list.push(n);
+      }
+      return list;
+    }
+
+    function getNominalList() {
+      const mode = getSelectedMode();
+      if (PRESET_NOMINAL[mode]) {
+        const { step, max } = PRESET_NOMINAL[mode];
+        return generateKelipatan(step, max);
+      }
+
+      const manualInput = document.getElementById('manual').value;
+      const rawTokens = manualInput.split(',').map(s => s.trim()).filter(Boolean);
+      return rawTokens.map(s => {
+        const cleaned = s.replace(/\./g, '');
+        return /^\d+$/.test(cleaned) ? parseInt(cleaned, 10) : NaN;
+      });
+    }
+
+    function onModeChange() {
+      const mode = getSelectedMode();
+      const manualGroup = document.getElementById('manualGroup');
+      const presetInfo = document.getElementById('presetInfo');
+
+      if (PRESET_NOMINAL[mode]) {
+        const { step, max } = PRESET_NOMINAL[mode];
+        const count = max / step;
+        manualGroup.style.display = 'none';
+        presetInfo.style.display = 'block';
+        presetInfo.innerText = `Menggunakan ${count} nominal otomatis: kelipatan ${step.toLocaleString('id-ID')} dari ${step.toLocaleString('id-ID')} sampai ${max.toLocaleString('id-ID')}.`;
+      } else {
+        manualGroup.style.display = 'block';
+        presetInfo.style.display = 'none';
+        presetInfo.innerText = '';
+      }
+
+      const harga = parseFloat(document.getElementById('harga').value);
+      const markup = parseFloat(document.getElementById('markup').value);
+      if (!isNaN(harga) && harga > 0 && !isNaN(markup)) {
+        hitung();
+      }
+    }
+
+    function salinTeks(elemId, btn) {
+      const text = document.getElementById(elemId).innerText;
+      if (!text || text === 'Masukkan data dan klik "Hitung"') return;
+
+      const markCopied = () => {
+        const prev = btn.innerText;
+        btn.innerText = 'Tersalin';
+        setTimeout(() => { btn.innerText = prev; }, 1200);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+      } else {
+        fallbackCopy(text, markCopied);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        if (document.execCommand('copy')) onSuccess();
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
     function getPotongan(provider, n) {
       const tiers = TARIF_BAGI_PULSA[provider] || [];
       const tier = tiers.find(t => n <= t.max);
       return tier ? tier.biaya : 0;
+    }
+
+    function ceilRupiah(angka) {
+      return Math.ceil(angka - 1e-9);
     }
 
     function formatRupiah(angka) {
@@ -208,46 +421,56 @@
         .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
 
+    function formatRupiahBulat(angka) {
+      return "Rp " + Math.round(angka)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function formatNominalSingkat(n) {
+      return String(n / 1000).replace('.', ',');
+    }
+
     function hitungProvider(provider, nominalList, hargaPer1000, markup) {
       let hasil = `Harga per 1.000: ${formatRupiah(hargaPer1000)}\nMarkup        : ${markup}%\n\n`;
       let ringkas = "";
       let tanpaMarkup = "";
       let totalAkhir = 0;
       let totalTanpaMarkup = 0;
+      const labelProvider = PROVIDER_LABEL[provider] || 'Pulsa';
 
       for (const n of nominalList) {
         const potongan = getPotongan(provider, n);
         const nominalDibayar = n + potongan;
         const hargaAsli = (nominalDibayar / 1000) * hargaPer1000;
-        const hargaAkhir = hargaAsli * (1 + markup / 100);
+        const hargaJual = ceilRupiah(hargaAsli * (1 + markup / 100));
 
-        totalAkhir += hargaAkhir;
+        totalAkhir += hargaJual;
         totalTanpaMarkup += hargaAsli;
 
         tanpaMarkup += `Pulsa ${n}: ${formatRupiah(hargaAsli)}\n`;
-        hasil += `Pulsa ${n} (+${potongan}): Harga = ${formatRupiah(hargaAkhir)}\n`;
-        ringkas += `Pulsa ${n}: ${formatRupiah(hargaAkhir)}\n`;
+        hasil += `Pulsa ${n} (+${potongan}): Harga = ${formatRupiahBulat(hargaJual)}\n`;
+        ringkas += `${labelProvider} ${formatNominalSingkat(n)} ${formatRupiahBulat(hargaJual)}\n`;
       }
 
-      tanpaMarkup += `\nTotal Harga Semua: ${formatRupiah(totalTanpaMarkup)}`;
-      hasil += `\nTotal Harga Semua: ${formatRupiah(totalAkhir)}`;
       const totalKeuntungan = totalAkhir - totalTanpaMarkup;
-      ringkas += `\nTotal Keuntungan: ${formatRupiah(totalKeuntungan)}`;
+      tanpaMarkup += `\nTotal Harga Semua: ${formatRupiah(totalTanpaMarkup)}`;
+      hasil += `\nTotal Harga Semua: ${formatRupiahBulat(totalAkhir)}\nTotal Keuntungan : ${formatRupiah(totalKeuntungan)}`;
 
-      return { tanpaMarkup, hasil, ringkas };
+      return {
+        tanpaMarkup,
+        hasil,
+        ringkas: ringkas.trimEnd(),
+        keuntunganText: `Total Keuntungan: ${formatRupiah(totalKeuntungan)}`
+      };
     }
 
     function hitung() {
       const harga = parseFloat(document.getElementById('harga').value);
       const markup = parseFloat(document.getElementById('markup').value);
-      const manualInput = document.getElementById('manual').value;
       const errorElem = document.getElementById('errorMsg');
 
-      const rawTokens = manualInput.split(',').map(s => s.trim()).filter(Boolean);
-      const nominalList = rawTokens.map(s => {
-        const cleaned = s.replace(/\./g, '');
-        return /^\d+$/.test(cleaned) ? parseInt(cleaned, 10) : NaN;
-      });
+      const nominalList = getNominalList();
 
       const hasInvalidNominal =
         nominalList.length === 0 ||
@@ -260,6 +483,7 @@
           document.getElementById(`${prefix}TanpaMarkup`).innerText = "";
           document.getElementById(`${prefix}Hasil`).innerText = "";
           document.getElementById(`${prefix}Ringkas`).innerText = "";
+          document.getElementById(`${prefix}Keuntungan`).innerText = "";
         }
         return;
       }
@@ -274,10 +498,11 @@
         document.getElementById(`${provider}TanpaMarkup`).innerText = res.tanpaMarkup;
         document.getElementById(`${provider}Hasil`).innerText = res.hasil;
         document.getElementById(`${provider}Ringkas`).innerText = res.ringkas;
+        document.getElementById(`${provider}Keuntungan`).innerText = res.keuntunganText;
       }
     }
 
-    document.querySelectorAll('input').forEach(input => {
+    document.querySelectorAll('input[type="number"], input[type="text"]').forEach(input => {
       input.addEventListener('keydown', e => {
         if (e.key === 'Enter') hitung();
       });
